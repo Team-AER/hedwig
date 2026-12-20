@@ -23,7 +23,10 @@ Edit `.env` before starting:
 | `APP_PORT`, `APP_HTTP_PORT` | HTTPS and HTTP host ports; defaults 443 and 80 |
 | `HEDWIG_LLM_BASE_URL` | Your reachable OpenAI-compatible model gateway |
 | `HEDWIG_LLM_CATALOG_URL` | Your optional gateway model catalog |
-| `HEDWIG_LLM_MODELS_FAST`, `HEDWIG_LLM_MODELS_LONG`, `HEDWIG_LLM_MODELS_AGENT` | Models actually available at your gateway |
+| `HEDWIG_LLM_MODELS_FAST`, `HEDWIG_LLM_MODELS_LONG`, `HEDWIG_LLM_MODELS_AGENT` | Default to `mistral-5-nano` on your gateway |
+| `HEDWIG_LLM_REASONING_FAST`, `HEDWIG_LLM_REASONING_LONG`, `HEDWIG_LLM_REASONING_AGENT` | Nano supports `low` (default), `high` and `max` |
+| `HEDWIG_ASK_PLAN_TIMEOUT_MS` | Compose allows 15 seconds for Nano to turn a plain question into filters. Lower it for faster rules fallback. Structured searches skip this step. |
+| `HEDWIG_SORT_DECISION_MODEL`, `HEDWIG_SORT_GUARD_MODEL` | Separate System One classifiers, both default to `clef-flash` |
 | `HEDWIG_EMBEDDINGS_PROVIDER` | `openai` for an embeddings API, `hash` for lexical vectors, or `off` |
 | `HEDWIG_EMBEDDINGS_BASE_URL`, `HEDWIG_EMBEDDINGS_MODEL`, `HEDWIG_EMBEDDINGS_DIMS` | Embedding endpoint, model, and compatible dimensions |
 | `HEDWIG_INDEX_TIKA_ENABLED`, `HEDWIG_INDEX_TIKA_URL` | Set extraction to `false`, or configure your own Tika service |
@@ -60,7 +63,7 @@ A source build updates this fork’s application; `docker compose pull` alone do
 
 ## Local development
 
-Use Node.js **22** (the backend engine range is `>=22 <23`), npm, Docker/Compose, and the database services from `docker-compose.devdb.yml`. That file publishes PostgreSQL on loopback port 55432 and Redis on loopback port 56379.
+Use Node.js **26 LTS** (run `nvm use` with nvm installed), npm, Docker/Compose, and the database services from `docker-compose.devdb.yml`. That file publishes PostgreSQL on loopback port 55432 and Redis on loopback port 56379.
 
 ```bash
 docker compose -f docker-compose.devdb.yml up -d

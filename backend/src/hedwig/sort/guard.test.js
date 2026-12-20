@@ -35,7 +35,7 @@ const ROW = {
 
 function answers(p) {
   const probabilities = { safe: 0, spam: 0, scam: 0, phishing: 0, impersonation: 0, malware: 0, ...p };
-  return { model: 'aer-laya-guard', answers: { threat: { type: 'choice', choice: Object.entries(probabilities).sort((a, b) => b[1] - a[1])[0][0], probabilities, confidence: 0.7 } }, usage: { input_tokens: 400, output_tokens: 1 } };
+  return { model: 'clef-flash', answers: { threat: { type: 'choice', choice: Object.entries(probabilities).sort((a, b) => b[1] - a[1])[0][0], probabilities, confidence: 0.7 } }, usage: { input_tokens: 400, output_tokens: 1 } };
 }
 
 beforeEach(() => {
@@ -141,9 +141,9 @@ describe('guardBatch', () => {
       { row: { ...ROW, id: 'g-2', subject: 'Lunch?' }, d: {}, history: { written: 4 } },
     ], cfg, { knownPeople: people, knownDomains: ['corp.example'] });
     expect([...out.keys()]).toEqual(['g-1']);
-    expect(out.get('g-1')).toMatchObject({ spam: 'phishing', threat: 'impersonation', provenance: { promptId: 'sort.guard', model: 'aer-laya-guard', aiCallId: 7 } });
+    expect(out.get('g-1')).toMatchObject({ spam: 'phishing', threat: 'impersonation', provenance: { promptId: 'sort.guard', model: 'clef-flash', aiCallId: 7 } });
     expect(gw.decisions).toHaveLength(2);
-    expect(gw.decisions[0].body).toMatchObject({ model: 'aer-laya-guard', questions: QUESTIONS });
+    expect(gw.decisions[0].body).toMatchObject({ model: 'clef-flash', questions: QUESTIONS });
     expect(gw.decisions[0].headers['x-workflow']).toBe('sort.guard');
     expect(gw.decisions[1].body.state).toContain('Sender: you have written to this address 4 time(s)');
   });

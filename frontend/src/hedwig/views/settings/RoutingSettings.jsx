@@ -19,7 +19,7 @@ import { tierLabel } from '../../v2/tiers.js';
 import { tv } from '../../v2/i18n.js';
 import { useStaleRefresh } from '../../useStaleRefresh.js';
 
-export const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh'];
+export const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh', 'max'];
 // Runtime tiers → the role keys PUT /admin/runtime takes for models and effort.
 const TIERS = [['reflex', 'fast'], ['reasoning', 'long'], ['agent', 'agent']];
 const USAGE_DAYS = 7;
@@ -40,7 +40,7 @@ export function effortOptions(model) {
   const raw = Array.isArray(model.reasoningEfforts) && model.reasoningEfforts.length ? model.reasoningEfforts : model.reasoning_efforts;
   const listed = Array.isArray(raw) ? raw.map((e) => (e === 'none' ? 'off' : e)) : [];
   const known = EFFORTS.filter((e) => listed.includes(e));
-  if (known.length) return known.includes('off') ? known : ['off', ...known];
+  if (known.length) return known;
   const caps = Array.isArray(model.capabilities) ? model.capabilities : [];
   if (model.reasoning === false || (caps.length && !caps.includes('reasoning'))) return ['off'];
   return EFFORTS;
@@ -50,6 +50,10 @@ export function effortOptions(model) {
 export function clampEffort(want, model) {
   const opts = effortOptions(model);
   if (opts.includes(want)) return want;
+  if (opts.includes('max') && opts.includes('high')) {
+    if (want === 'xhigh') return 'max';
+    if (want === 'medium') return 'high';
+  }
   const w = EFFORTS.indexOf(want);
   return opts.reduce((best, e) => (Math.abs(EFFORTS.indexOf(e) - w) < Math.abs(EFFORTS.indexOf(best) - w) ? e : best), opts[0]);
 }
@@ -59,6 +63,7 @@ function effortLabel(e) {
   if (e === 'low') return tv('hedwig.v2.routing.effortLow', 'Low');
   if (e === 'medium') return tv('hedwig.v2.routing.effortMedium', 'Medium');
   if (e === 'high') return tv('hedwig.v2.routing.effortHigh', 'High');
+  if (e === 'max') return tv('hedwig.v2.routing.effortMax', 'Max');
   return tv('hedwig.v2.routing.effortXhigh', 'Extra high');
 }
 
@@ -159,7 +164,7 @@ function TierRow({ tier, role, entry, models, serving, probed, onPut }) {
   const effort = entry?.effort || 'off';
   const info = models.find((m) => m.id === model) || null;
   const listed = Array.isArray(entry?.efforts) && entry.efforts.length ? entry.efforts : null;
-  const efforts = info ? effortOptions(info) : (listed ? (listed.includes('off') ? listed : ['off', ...listed]) : EFFORTS);
+  const efforts = info ? effortOptions(info) : (listed || EFFORTS);
   const pickModel = (id) => {
     const next = models.find((m) => m.id === id) || null;
     const clamped = clampEffort(effort, next);

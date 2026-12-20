@@ -521,3 +521,22 @@ describe('inline prompts (calls without a registered prompt)', () => {
     expect(gw.callsFor('context.summary').map((c) => c.model)).toEqual([GEMMA, QWEN]);
   });
 });
+
+describe('Mistral 5 Nano', () => {
+  it('clamps the total answer and reasoning budget to the advertised cap', async () => {
+    cfg = { ...base, 'llm.reasoningHeadroomTokens': 2048 };
+    gw.on('test.work', 'fine');
+    await ask({ maxTokens: 32000, reasoning: 'low' });
+    expect(gw.callsFor('test.work')[0].maxTokens).toBe(32768);
+  });
+
+  it('keeps the requested tier on a shared deployment and reserves reasoning tokens without a catalog entry', async () => {
+    const nano = 'mistral-5-nano';
+    cfg = { ...base, 'llm.models.fast': nano, 'llm.models.long': nano, 'llm.models.agent': nano,
+      'llm.fallbackModel': nano, 'llm.reasoningHeadroomTokens': 2048 };
+    gw.on('test.work', 'fine');
+    const result = await ask({ role: 'fast', maxTokens: 500, temperature: 0, reasoning: 'off', prompt: { id: 'test.quick', tier: 'reflex' } });
+    expect(gw.callsFor('test.work')[0].body).toMatchObject({ model: nano, max_tokens: 2548, temperature: 1, top_p: 1, min_p: 0.005, reasoning_effort: 'low' });
+    expect(result).toMatchObject({ servedTier: 'reflex', fellBack: false });
+  });
+});

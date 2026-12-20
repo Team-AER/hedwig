@@ -1,6 +1,6 @@
 // ask.plan — Reflex query plan for Ask (stream G, ask2/plan.js). Used only when the rules find no
 // dates, people, folders or attachment wording in the question; runs under ask.planTimeoutMs, so the
-// output is tiny and reasoning is off.
+// answer budget is small and the provider uses the lowest supported effort.
 export default {
   id: 'ask.plan',
   version: '2026-10-13.1',

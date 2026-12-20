@@ -72,7 +72,7 @@ The frontend listens on HTTPS port 443 and HTTP port 80 by default (`APP_PORT` /
 | [Roadmap](ROADMAP.md) | Product direction and the status of planning documents |
 | [Contributing](CONTRIBUTING.md) | Development checks and pull requests to this fork |
 
-The backend uses Node.js 22; the frontend uses React and Vite. See [Setup](docs/hedwig/SETUP.md#local-development) for prerequisites and commands. Report issues and propose changes in [Team-AER/hedwig](https://github.com/Team-AER/hedwig/issues).
+The backend uses Node.js 26 LTS; the frontend uses React and Vite. See [Setup](docs/hedwig/SETUP.md#local-development) for prerequisites and commands. Report issues and propose changes in [Team-AER/hedwig](https://github.com/Team-AER/hedwig/issues).
 
 ## Attribution and license
 

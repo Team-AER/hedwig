@@ -3,7 +3,7 @@
   "version": "3.5.2",
   "type": "module",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=26 <27"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -36,7 +36,7 @@
     "qrcode": "^1.5.3",
     "redis": "^4.6.13",
     "sanitize-html": "^2.18.1",
-    "undici": "^6.27.0",
+    "undici": "^8.12.4",
     "web-push": "^3.6.7",
     "ws": "^8.21.0",
     "@sentry/node": "10.78.0"

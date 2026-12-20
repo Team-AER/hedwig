@@ -18,7 +18,9 @@ vi.mock('../../services/redis.js', () => ({ redisClient: {} }));
 
 const GEMMA = 'google/gemma-4-12B-it-qat-w4a16-ct';
 const QWEN = 'Qwen/Qwen3.8-Flash-Next';
+const NANO = 'mistral-5-nano';
 const CATALOG = [
+  { id: NANO, display_name: 'Mistral 5 Nano', capabilities: ['chat', 'tools', 'reasoning', 'streaming'], context_window: 1048576, max_output_tokens: 262144, reasoning_efforts: ['low', 'high', 'max'], status: 'ready' },
   { id: GEMMA, display_name: 'Gemma 4 12B QAT', node: 'atlas-vllm', capabilities: ['chat', 'completions', 'reasoning', 'streaming'], context_window: 131072, max_output_tokens: 32768, reasoning_efforts: ['none', 'high'], status: 'ready' },
   { id: QWEN, display_name: 'Qwen 3.8 Flash Next', node: 'dgx-spark', capabilities: ['chat', 'tools', 'reasoning', 'streaming'], context_window: 262144, max_output_tokens: 65536, reasoning_efforts: ['off', 'low', 'medium', 'xhigh'], default_reasoning_effort: 'medium', status: 'ready' },
   { id: 'bge-m3', capabilities: ['embeddings'], context_window: 8192, reasoning_efforts: [], status: 'ready' },
@@ -54,9 +56,9 @@ afterEach(() => gw.restore());
 describe('GET /admin/runtime', () => {
   it('shows each tier by its PRD name with model, effort, what the catalog allows and what is sent', async () => {
     const s = await runtimeSettings();
-    expect(s.tiers.reflex).toMatchObject({ label: 'Tier 1 Reflex', role: 'fast', modelKey: 'llm.models.fast', model: GEMMA, effort: 'off', efforts: ['off', 'high'], wireEffort: 'none', modelSource: 'default' });
-    expect(s.tiers.reasoning).toMatchObject({ label: 'Tier 2 Reasoning', role: 'long', model: QWEN, effort: 'low', efforts: ['off', 'low', 'medium', 'xhigh'], wireEffort: 'low' });
-    expect(s.tiers.agent).toMatchObject({ role: 'agent', model: QWEN });
+    expect(s.tiers.reflex).toMatchObject({ label: 'Tier 1 Reflex', role: 'fast', modelKey: 'llm.models.fast', model: NANO, effort: 'low', efforts: ['low', 'high', 'max'], wireEffort: 'low', modelSource: 'default' });
+    expect(s.tiers.reasoning).toMatchObject({ label: 'Tier 2 Reasoning', role: 'long', model: NANO, effort: 'low', efforts: ['low', 'high', 'max'], wireEffort: 'low' });
+    expect(s.tiers.agent).toMatchObject({ role: 'agent', model: NANO });
     expect(s.fallback).toMatchObject({ model: GEMMA, modelSource: 'env', afterMs: { interactive: 60000, background: 300000 }, cooldownSec: 300 });
     expect(s.lanes).toEqual({
       interactive: { concurrency: 2, waitMs: 30000, fallbackAfterMs: 60000 },
@@ -65,7 +67,7 @@ describe('GET /admin/runtime', () => {
     expect(s.probe).toMatchObject({ enabled: false, everySec: 60, timeoutMs: 60000, recoverAfter: 2 });
     expect(s.budgets.sort).toMatchObject({ tokens: 2000000, tokensKey: 'llm.tokenBudget.sort' });
     expect(s.budgets.ask).toMatchObject({ tokensKey: 'llm.tokenBudget.ask', callsKey: 'llm.dailyBudget.ask' });
-    expect(s.status.reasoning).toMatchObject({ label: 'Tier 2 Reasoning', model: QWEN, fallback: GEMMA });
+    expect(s.status.reasoning).toMatchObject({ label: 'Tier 2 Reasoning', model: NANO, fallback: GEMMA });
   });
 });
 
@@ -99,7 +101,7 @@ describe('PUT /admin/runtime', () => {
     expect(() => runtimePatch({ models: { fast: 'made/up' } }, opts)).toThrow(/not in the gateway catalog/);
     expect(() => runtimePatch({ models: { long: 'bge-m3' } }, opts)).toThrow(/not a chat model/);
     expect(() => runtimePatch({ models: { agent: GEMMA } }, opts)).toThrow(/does not support tool calling/);
-    expect(() => runtimePatch({ effort: { long: 'max' } }, opts)).toThrow(/effort.long must be one of/);
+    expect(() => runtimePatch({ effort: { long: 'invalid' } }, opts)).toThrow(/effort.long must be one of/);
     expect(() => runtimePatch({ lanes: { turbo: {} } }, opts)).toThrow(/unknown field turbo/);
     expect(() => runtimePatch({ budgets: { nope: { tokens: 1 } } }, opts)).toThrow(/unknown feature nope/);
     expect(() => runtimePatch({ budgets: { sort: { calls: 1 } } }, opts)).toThrow(/sort has no calls budget/);
@@ -130,6 +132,7 @@ describe('PUT /admin/runtime', () => {
 
 describe('GET /admin/models/catalog', () => {
   it('lists gateway models with capabilities, the tiers they serve and their health', async () => {
+    db.system = { 'llm.models.fast': GEMMA, 'llm.models.long': QWEN, 'llm.models.agent': QWEN };
     const { models } = await catalogView();
     const byId = Object.fromEntries(models.map((m) => [m.id, m]));
     expect(byId[GEMMA]).toMatchObject({ displayName: 'Gemma 4 12B QAT', node: 'atlas-vllm', chat: true, tools: false, streaming: true, reasoningEfforts: ['off', 'high'], maxOutputTokens: 32768, roles: ['fast'], tiers: ['reflex'], fallback: true, enabled: false });

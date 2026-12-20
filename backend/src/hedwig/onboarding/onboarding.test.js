@@ -39,6 +39,7 @@ vi.mock('../sort/senders.js', () => ({ screenerList: vi.fn(async () => screener)
 vi.mock('../sort/service.js', () => ({ decide: vi.fn(async (userId, body) => (body.all ? { decided: 3, moved: 7, logIds: [1, 2, 3] } : { decided: 1, moved: 2, logId: 9 })) }));
 
 const gw = mockGateway();
+const NANO = 'mistral-5-nano';
 const GEMMA = 'google/gemma-4-12B-it-qat-w4a16-ct';
 const QWEN = 'Qwen/Qwen3.8-Flash-Next';
 const envBefore = { ...process.env };
@@ -149,7 +150,7 @@ describe('routing table', () => {
     expect(f.sort.escalate.map((e) => e.key)).toEqual(['sort.escalateBelow', 'spam.phishingEscalateBelow']);
     expect(f.ask).toMatchObject({ defaultTier: 'mixed', tier: 'mixed', escalateKey: null, budgetKey: 'llm.tokenBudget.ask' });
     expect(f.profile).toMatchObject({ tier: 'reasoning', budget: 200000, cadence: 'Weekly, Sunday at 4:00' });
-    expect(table.models).toEqual({ reflex: GEMMA, reasoning: QWEN });
+    expect(table.models).toEqual({ reflex: NANO, reasoning: NANO });
   });
 
   it('shows every daily budget, calls as well as tokens, where llm.js charges it', async () => {
@@ -202,18 +203,18 @@ describe('model bounds', () => {
     const enabled = await routing.setEnabledModels({ models: [QWEN, QWEN] });
     expect(enabled.models).toEqual([QWEN]);
     expect(enabled.catalog.map((m) => m.id)).toEqual([GEMMA, QWEN]); // bge-m3 is embeddings only
-    expect(enabled.defaults.fast).toBe(GEMMA);
+    expect(enabled.defaults.fast).toBe(NANO);
 
     await config.saveUserConfig(USER, { 'llm.models.fast': QWEN });
     expect((await config.getConfig(USER))['llm.models.fast']).toBe(QWEN);
-    expect((await config.getConfig(null))['llm.models.fast']).toBe(GEMMA);
+    expect((await config.getConfig(null))['llm.models.fast']).toBe(NANO);
     expect((await config.describeConfig(USER)).find((f) => f.key === 'llm.models.fast')).toMatchObject({ value: QWEN, source: 'user' });
 
     // The admin takes the model away: the override stops applying.
     await routing.setEnabledModels({ models: [] });
-    expect((await config.getConfig(USER))['llm.models.fast']).toBe(GEMMA);
+    expect((await config.getConfig(USER))['llm.models.fast']).toBe(NANO);
     expect(config.resolveField(config.SCHEMA.find((f) => f.key === 'llm.models.long'), { user: { 'llm.models.long': 'x' }, system: { 'llm.models.enabled': ['x'] }, env: {} })).toBe('x');
-    expect(config.resolveField(config.SCHEMA.find((f) => f.key === 'llm.models.long'), { user: { 'llm.models.long': 'x' }, system: {}, env: {} })).toBe(QWEN);
+    expect(config.resolveField(config.SCHEMA.find((f) => f.key === 'llm.models.long'), { user: { 'llm.models.long': 'x' }, system: {}, env: {} })).toBe(NANO);
   });
 });
 

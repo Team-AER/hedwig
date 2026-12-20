@@ -198,7 +198,7 @@ palette, keymap and plugin bundle loader working.
 ## Testing and reporting
 
 ```bash
-export PATH=/opt/homebrew/opt/node@22/bin:$PATH
+nvm use
 docker compose -f docker-compose.devdb.yml up -d
 cd backend && set -a && . ./.env.hedwig-dev && set +a
 node scripts/hedwig-migrate.mjs && node scripts/hedwig-seed.mjs
