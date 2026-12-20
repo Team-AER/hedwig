@@ -216,7 +216,7 @@ element is a real `<button>`/`<a>`/`<input>` with a label; 44 px targets on phon
 
 ## Testing
 
-Follow [Setup → Local development](SETUP.md#local-development) to configure Node.js 22,
+Follow [Setup → Local development](SETUP.md#local-development) to configure Node.js 26 LTS,
 the development database, and `backend/.env`; a private `.env.hedwig-dev` file is not supplied by this repository.
 
 ```bash

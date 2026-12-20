@@ -60,7 +60,7 @@ A source build updates this fork’s application; `docker compose pull` alone do
 
 ## Local development
 
-Use Node.js **22** (the backend engine range is `>=22 <23`), npm, Docker/Compose, and the database services from `docker-compose.devdb.yml`. That file publishes PostgreSQL on loopback port 55432 and Redis on loopback port 56379.
+Use Node.js **26 LTS** (run `nvm use` with nvm installed), npm, Docker/Compose, and the database services from `docker-compose.devdb.yml`. That file publishes PostgreSQL on loopback port 55432 and Redis on loopback port 56379.
 
 ```bash
 docker compose -f docker-compose.devdb.yml up -d

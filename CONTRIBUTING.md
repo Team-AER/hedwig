@@ -10,7 +10,7 @@ Hedwig builds on MailFlow. Preserve upstream copyright and license notices; read
 
 ## Development
 
-Follow [Setup](docs/hedwig/SETUP.md#local-development) for Node.js 22, PostgreSQL with pgvector, Redis, and the two frontend/backend processes. See [Architecture](docs/hedwig/ARCHITECTURE.md) for the separate worker and module contracts, and [Plugins](docs/hedwig/PLUGINS.md) for extension development.
+Follow [Setup](docs/hedwig/SETUP.md#local-development) for Node.js 26 LTS, PostgreSQL with pgvector, Redis, and the two frontend/backend processes. See [Architecture](docs/hedwig/ARCHITECTURE.md) for the separate worker and module contracts, and [Plugins](docs/hedwig/PLUGINS.md) for extension development.
 
 Match surrounding React/Express style and existing CSS tokens. Add settings through the Hedwig configuration schema rather than hard-coding endpoints, models, or schedules. Avoid model calls in mail synchronization paths, and preserve user confirmation for mutating agent tools.
 

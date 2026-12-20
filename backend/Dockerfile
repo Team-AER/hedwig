@@ -1,11 +1,11 @@
-FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+FROM --platform=$BUILDPLATFORM node:26-alpine AS deps
 
 WORKDIR /app
 
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 
 # git: Hedwig's plugin installer clones plugins from https git URLs (admin only).
 RUN apk add --no-cache git
