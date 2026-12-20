@@ -128,3 +128,19 @@ describe('text', () => {
     expect(addressesOf([{ address: 'A@B.com', name: 'A' }, 'c@d.com', { name: 'x' }])).toEqual([{ email: 'a@b.com', name: 'A' }, { email: 'c@d.com', name: null }]);
   });
 });
+
+describe('Mistral 5 Nano configuration', () => {
+  it('routes each chat role to Nano and supports max effort', () => {
+    for (const role of ['fast', 'long', 'agent']) {
+      expect(SCHEMA.find((f) => f.key === 'llm.models.' + role).default).toBe('mistral-5-nano');
+      expect(SCHEMA.find((f) => f.key === 'llm.reasoning.' + role).options).toContain('max');
+    }
+    const deadline = SCHEMA.find((f) => f.key === 'ask.planTimeoutMs');
+    expect(resolveField(deadline, { env: { HEDWIG_ASK_PLAN_TIMEOUT_MS: '15000' } })).toBe(15000);
+    const nano = { id: 'mistral-5-nano', reasoning_efforts: ['low', 'high', 'max'] };
+    expect(clampEffort('max', nano)).toBe('max');
+    expect(clampEffort('xhigh', nano)).toBe('max');
+    expect(clampEffort('medium', nano)).toBe('high');
+    expect(clampEffort('off', nano)).toBe('low');
+  });
+});

@@ -8,7 +8,7 @@ import { query } from '../../services/db.js';
 import { getConfig, describeConfig, saveSystemConfig, SCHEMA } from '../config.js';
 import { getCatalog, clampEffort, modelHealth, tierStatus, TIER_INFO } from '../llm.js';
 
-const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh'];
+const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh', 'max'];
 const ROLE_OF = { reflex: 'fast', reasoning: 'long', agent: 'agent' };
 const labelOf = (tier) => (tier === 'agent' ? 'Agent (Tier 2, tool calling)' : TIER_INFO[tier].label);
 
@@ -91,7 +91,7 @@ export async function runtimeSettings() {
       modelKey: `llm.models.${role}`, model, modelSource: src(`llm.models.${role}`),
       effortKey: `llm.reasoning.${role}`, effort, effortSource: src(`llm.reasoning.${role}`),
       efforts: m && Array.isArray(m.reasoning_efforts) ? [...new Set(m.reasoning_efforts.map(normEffort))].filter((e) => EFFORTS.includes(e)) : EFFORTS,
-      wireEffort: clampEffort(effort, m, cfg['llm.offSpelling']) ?? null,
+      wireEffort: clampEffort(effort, m, cfg['llm.offSpelling'], model) ?? null,
       inCatalog: Boolean(m) || !(cat?.models || []).length,
     };
   }

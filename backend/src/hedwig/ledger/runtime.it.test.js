@@ -121,7 +121,7 @@ describe.skipIf(!process.env.HEDWIG_IT)('runtime against the dev database', () =
     invalidateConfigCache();
     const llm = await import('../llm.js');
     const { connectRuntimeRedis, runtimeRedis } = await import('../prompts/lanes.js');
-    const QWEN = 'Qwen/Qwen3.8-Flash-Next';
+    const NANO = 'mistral-5-nano';
     try {
       llm._resetLlmState();
       // An unregistered call gets an inline prompt id, version, hash, tier and the user.
@@ -139,15 +139,15 @@ describe.skipIf(!process.env.HEDWIG_IT)('runtime against the dev database', () =
       // Probe verdicts are shared through Redis (REDIS_URL from .env.hedwig-dev).
       if (process.env.REDIS_URL) {
         expect(await connectRuntimeRedis()).toBe(true);
-        gw.health(QWEN, 'hang');
+        gw.health(NANO, 'hang');
         const { models } = await llm.probeModels({ force: true });
-        expect(models.find((m) => m.model === QWEN)).toMatchObject({ degraded: true });
+        expect(models.find((m) => m.model === NANO)).toMatchObject({ degraded: true });
         await new Promise((r) => setTimeout(r, 50));
         const c = await runtimeRedis();
-        expect(JSON.parse(await c.get(`hedwig:model-health:${QWEN}`))).toMatchObject({ degraded: true });
+        expect(JSON.parse(await c.get(`hedwig:model-health:${NANO}`))).toMatchObject({ degraded: true });
         llm._resetLlmState();
         expect((await llm.tierStatus(null)).reasoning).toMatchObject({ degraded: true, lighterModel: true, active: 'google/gemma-4-12B-it-qat-w4a16-ct' });
-        await c.del(`hedwig:model-health:${QWEN}`);
+        await c.del(`hedwig:model-health:${NANO}`);
       }
     } finally {
       gw.restore();

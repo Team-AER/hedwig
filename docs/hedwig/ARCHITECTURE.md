@@ -130,15 +130,19 @@ Always through `llm.js`. Pick a role (`fast` for per-message work, `long` for su
 parse with `extractJson`; always handle `null`. Every model output that reaches the UI carries the
 message ids it came from.
 
-Model capabilities, context limits, and latency depend on your configured provider.
+The three chat roles default to [Mistral 5 Nano](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)
+at low effort. Nano supports low, high and max. Older off, medium and xhigh choices map to those
+levels. The sampler uses temperature 1, top_p 1 and min_p 0.005. Completion budgets include reasoning
+headroom and stay within the gateway output limit. Fast and long calls keep distinct tier labels
+even when they share a model. To enable failover, select a different available chat model.
 Choose models that support the role’s tool/JSON requirements. `llm.js` normalizes routing and reasoning settings for the gateway.
 
 Configured decision models are called with `llm.systemOne` (`POST /v1/systemone`,
 the Ollama/Nimble System One shape). The model's training data is in `llm/decision-models`. The state
 text and question wording must match that training data.
-- `sort/decision.js` (`aer-laya`, layer `decision`): settles stream, spam and needs-you before Reflex
+- `sort/decision.js` (`clef-flash`, layer `decision`): settles stream, spam and needs-you before Reflex
   when it is confident.
-- `sort/guard.js` (`aer-laya-guard`, job `sort.guard`): the rules suspect and the model confirms.
+- `sort/guard.js` (`clef-flash`, job `sort.guard`): the rules suspect and the model confirms.
   - It checks new mail from senders the user has no history with, once per message, when the body
     first arrives.
   - It only runs when `sort/spam.js` already sees at least one sign of phishing

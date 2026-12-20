@@ -200,7 +200,8 @@ describe('planQuery', () => {
     const p = await planQuery(USER, 'how much is the solicitor charging', { now: NOW });
     expect(p.via).toBe('reflex');
     expect(p).toMatchObject({ text: 'solicitor fee', after: '2026-01-01T00:00:00.000Z' });
-    expect(gw.callsFor('ask.plan')[0].maxTokens).toBeLessThanOrEqual(160);
+    expect(gw.callsFor('ask.plan')[0].body).toMatchObject({ model: 'mistral-5-nano', reasoning_effort: 'low',
+      max_tokens: 160 + cfg['llm.reasoningHeadroomTokens'] });
   });
 
   it('falls back to the rules when the Reflex plan takes longer than ask.planTimeoutMs', async () => {

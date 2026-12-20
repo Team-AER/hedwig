@@ -40,7 +40,7 @@ export class LlmDisabledError extends LlmError {
 }
 
 export const ROLES = ['fast', 'long', 'agent'];
-const EFFORT_LADDER = ['off', 'low', 'medium', 'high', 'xhigh'];
+const EFFORT_LADDER = ['off', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 // The PRD's names for the two model tiers, and the config role that picks each one's model.
 // The agent role (tool calling) is Tier 2 work on its own model key.
@@ -85,6 +85,9 @@ export async function getCatalog({ force = false, fetchFn = fetch } = {}) {
       data = null;
     }
   }
+  if (Array.isArray(data?.models)) {
+    data.models = data.models.map((m) => isNano(m?.id) ? { ...nanoDefaults, ...m } : m);
+  }
   // A minute: models added to or taken off the gateway show up quickly. Settings pages ask with force.
   catalogCache = { url, data: data || { models: [] }, expiry: Date.now() + CATALOG_TTL_MS };
   return catalogCache.data;
@@ -101,6 +104,7 @@ export async function outputCap(model, cfg, { fetchFn } = {}) {
   const info = await modelInfo(model, { fetchFn });
   const n = Number(info?.max_output_tokens);
   if (Number.isFinite(n) && n > 0) return n;
+  if (isNano(model)) return nanoDefaults.max_output_tokens;
   return (cfg || await getConfig())['llm.defaultMaxOutputTokens'] || 8192;
 }
 
@@ -126,15 +130,34 @@ export async function probeGateway({ fetchFn = fetch, timeoutMs = 5000 } = {}) {
   return { ok: false, error };
 }
 
+const nanoDefaults = {
+  context_window: 1048576, max_output_tokens: 262144, reasoning_efforts: ['low', 'high', 'max'],
+};
+
+function isNano(model) {
+  return /^(?:mistral-5-(?:0-)?nano|mistralai\/NemoChonk-Nano-95B-A7B-Preview)(?:$|[-:])/i.test(model);
+}
+
+function sampler(model, temperature) {
+  if (isNano(model)) return { temperature: 1, top_p: 1, min_p: 0.005 };
+  return Number.isFinite(temperature) ? { temperature } : {};
+}
+
 /**
  * Map a requested effort onto the nearest level the model advertises, then onto the wire spelling.
  * Returns undefined when the model does not do reasoning at all (the field is then omitted).
  */
-export function clampEffort(requested, catalogModel, offSpelling = 'none') {
+export function clampEffort(requested, catalogModel, offSpelling = 'none', model = catalogModel?.id) {
   if (!requested) return undefined;
-  const advertised = Array.isArray(catalogModel?.reasoning_efforts) ? catalogModel.reasoning_efforts : null;
+  const nano = isNano(model);
+  const advertised = Array.isArray(catalogModel?.reasoning_efforts) && catalogModel.reasoning_efforts.length
+    ? catalogModel.reasoning_efforts : nano ? nanoDefaults.reasoning_efforts : null;
   const normalise = (e) => (e === 'none' ? 'off' : e);
   let level = normalise(requested);
+  if (nano && !advertised.includes(level)) {
+    if (level === 'medium') level = 'high';
+    if (level === 'xhigh') level = 'max';
+  }
   if (advertised && advertised.length) {
     const available = advertised.map(normalise).filter((e) => EFFORT_LADDER.includes(e));
     if (available.length && !available.includes(level)) {
@@ -508,8 +531,8 @@ async function probeOne(model, cfg, catalog, fetchFn) {
     // PRD's Tier 2 target), and a probe that gives up closes its request. A gateway may still leave
     // an abandoned request queued on a busy model server, so degraded models are probed less often
     // (probeDue, llm.probe.degradedEverySec).
-    const body = { model, messages: [{ role: 'user', content: 'Say ok' }], max_tokens: 1, temperature: 0, stream: true };
-    const effort = clampEffort('off', info, cfg['llm.offSpelling']);
+    const body = { model, messages: [{ role: 'user', content: 'Say ok' }], max_tokens: 1, ...sampler(model, 0), stream: true };
+    const effort = clampEffort('off', info, cfg['llm.offSpelling'], model);
     if (effort) body.reasoning_effort = effort;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(Object.assign(new Error(`no answer within ${timeoutMs} ms`), { name: 'ProbeTimeout' })), timeoutMs);
@@ -778,10 +801,13 @@ async function prepare(opts) {
     : cfg['llm.fallbackAfterMs'];
   const catalog = await getCatalog(fetchFn ? { fetchFn } : {});
   const requested = reasoning || cfg[`llm.reasoning.${role}`];
-  const plan = (model) => ({
-    model,
-    effort: clampEffort(requested, (catalog.models || []).find((m) => m.id === model), cfg['llm.offSpelling']),
-  });
+  const plan = (model) => {
+    const info = (catalog.models || []).find((m) => m.id === model);
+    return {
+      model, effort: clampEffort(requested, info, cfg['llm.offSpelling'], model),
+      cap: Number(info?.max_output_tokens) || (isNano(model) ? nanoDefaults.max_output_tokens : undefined),
+    };
+  };
   const primary = explicitModel || cfg[`llm.models.${role}`];
   // Right after a start nothing has probed yet, and "never checked" reads as healthy: a Tier 2 call
   // would pay the whole first-token wait on a model that is not answering and leave its request
@@ -824,7 +850,8 @@ async function prepare(opts) {
 /** The tier whose configured model produced an answer, and whether Tier 2 work got the lighter model. */
 function servedBy(ctx, model) {
   const fellBack = model !== ctx.primary;
-  const servedTier = model === ctx.cfg['llm.models.long'] || model === ctx.cfg['llm.models.agent'] ? 'reasoning'
+  // A shared deployment answers several tiers. Keep the caller's tier when it served the primary.
+  const servedTier = !fellBack ? ctx.tier : model === ctx.cfg['llm.models.long'] || model === ctx.cfg['llm.models.agent'] ? 'reasoning'
     : model === ctx.cfg['llm.models.fast'] ? 'reflex' : ctx.tier;
   return { tier: ctx.tier, servedTier, fellBack, lighterModel: ctx.tier === 'reasoning' && fellBack };
 }
@@ -889,12 +916,11 @@ export function outputBudget(maxTokens, effort, { headroom = 0, offSpelling = 'n
   return reasons && headroom > 0 ? maxTokens + headroom : maxTokens;
 }
 
-function buildBody({ model, effort, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream, cfg = {} }) {
-  const body = { model, messages, stream: Boolean(stream) };
+function buildBody({ model, effort, cap, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream, cfg = {} }) {
+  const body = { model, messages, stream: Boolean(stream), ...sampler(model, temperature) };
   if (effort) body.reasoning_effort = effort;
   const budget = outputBudget(maxTokens, effort, { headroom: Number(cfg['llm.reasoningHeadroomTokens']) || 0, offSpelling: cfg['llm.offSpelling'] });
-  if (budget !== undefined) body.max_tokens = budget;
-  if (Number.isFinite(temperature)) body.temperature = temperature;
+  if (budget !== undefined) body.max_tokens = cap > 0 ? Math.min(budget, cap) : budget;
   if (tools && tools.length) {
     body.tools = tools;
     if (toolChoice) body.tool_choice = toolChoice;
@@ -1017,7 +1043,7 @@ export async function chat(opts) {
     for (let i = 0; i < attempts.length; i++) {
       const attempt = attempts[i];
       const { model, effort } = attempt;
-      const body = buildBody({ model, effort, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream: false, cfg });
+      const body = buildBody({ model, effort, cap: attempt.cap, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream: false, cfg });
       const releaseSlot = await acquire(model, cfg['llm.concurrency']);
       const started = Date.now();
       let error = null; let usage = {}; let result = null; let more = false; let output = null;
@@ -1103,7 +1129,7 @@ async function* runStream(opts, ctx, signal) {
       const attempt = attempts[i];
       const { model, effort } = attempt;
       const fellBack = model !== ctx.primary;
-      const body = buildBody({ model, effort, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream: true, cfg });
+      const body = buildBody({ model, effort, cap: attempt.cap, messages, tools, toolChoice, json, responseFormat, maxTokens, temperature, stream: true, cfg });
       const releaseSlot = await acquire(model, cfg['llm.concurrency']);
       const started = Date.now();
       let res; let firstChunk = () => {}; let timedOut = () => false;

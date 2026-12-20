@@ -824,7 +824,11 @@ describe('admin: Models and routing', () => {
     assert.deepEqual(effortOptions({ id: 'g', reasoningEfforts: ['off', 'high'], reasoning_efforts: ['none', 'high'] }), ['off', 'high'], 'the admin catalog’s reasoningEfforts');
     assert.deepEqual(effortOptions(qwen), ['off', 'low', 'medium', 'xhigh']);
     assert.deepEqual(effortOptions({ capabilities: ['chat'] }), ['off']);
-    assert.deepEqual(effortOptions(null), ['off', 'low', 'medium', 'high', 'xhigh']);
+    assert.deepEqual(effortOptions(null), ['off', 'low', 'medium', 'high', 'xhigh', 'max']);
+    const nano = { id: 'mistral-5-nano', reasoning_efforts: ['low', 'high', 'max'] };
+    assert.deepEqual(effortOptions(nano), ['low', 'high', 'max']);
+    assert.equal(clampEffort('off', nano), 'low');
+    assert.equal(clampEffort('xhigh', nano), 'max');
     assert.equal(clampEffort('low', gemma), 'off');
     assert.equal(clampEffort('medium', gemma), 'high');
     assert.equal(clampEffort('xhigh', qwen), 'xhigh');

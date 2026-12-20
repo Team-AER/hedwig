@@ -34,7 +34,7 @@ function answers({ stream = 'people', p = 0.95, spam = 0.02, needs = 0.93 } = {}
   const rest = (1 - p) / 2;
   const probabilities = { people: rest, reading: rest, records: rest, [stream]: p };
   return {
-    model: 'aer-laya',
+    model: 'clef-flash',
     answers: {
       stream: { type: 'choice', choice: stream, probabilities, confidence: 0.8 },
       spam: { type: 'noul', noul: spam },
@@ -94,10 +94,10 @@ describe('decideBatch', () => {
       { row: { ...ROW, id: 'm-2', subject: 'Something else' }, parts: PARTS, d: {} },
     ], cfg);
     expect([...out.keys()]).toEqual(['m-1']);
-    expect(out.get('m-1').provenance).toMatchObject({ promptId: 'sort.decision', promptVersion: expect.any(String), model: 'aer-laya', aiCallId: 42 });
+    expect(out.get('m-1').provenance).toMatchObject({ promptId: 'sort.decision', promptVersion: expect.any(String), model: 'clef-flash', aiCallId: 42 });
     expect(gw.decisions).toHaveLength(2);
     const { body, headers } = gw.decisions[0];
-    expect(body).toMatchObject({ model: 'aer-laya', questions: QUESTIONS });
+    expect(body).toMatchObject({ model: 'clef-flash', questions: QUESTIONS });
     expect(headers['x-workflow']).toBe('sort.decision');
     expect(logged).toHaveLength(2); // both calls logged in hedwig_ai_calls
   });
