@@ -18,7 +18,7 @@
     "hedwig:eval": "node scripts/hedwig-eval.mjs"
   },
   "dependencies": {
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "bcryptjs": "^2.4.3",
     "connect-redis": "^7.1.0",
     "cors": "^2.8.5",
